@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZIYOKOR raqamli ekotizimi — to'liq taqdimot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0B3D91;
+    --navy-deep: #071f4a;
+    --navy-mid: #0e4db3;
+    --teal: #00B894;
+    --teal-light: #00d4aa;
+    --teal-glow: rgba(0,184,148,0.18);
+    --white: #ffffff;
+    --off-white: #f0f4ff;
+    --text-muted: #8faad4;
+    --card-bg: rgba(255,255,255,0.05);
+    --card-border: rgba(255,255,255,0.1);
+    --gold: #f0c040;
+    --red-soft: #ff6b6b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: var(--navy-deep);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--white);
+    user-select: none;
+  }
+
+  #deck { width: 100vw; height: 100vh; position: relative; overflow: hidden; }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 60px 80px 90px;
+    opacity: 0;
+    transform: translateX(80px);
+    transition: opacity 0.55s cubic-bezier(.4,0,.2,1), transform 0.55s cubic-bezier(.4,0,.2,1);
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+  .slide.active { opacity: 1; transform: translateX(0); pointer-events: all; }
+  .slide.exit-left { opacity: 0; transform: translateX(-80px); }
+
+  .bg-dark { background: linear-gradient(135deg, var(--navy-deep) 0%, #0a2a6e 60%, #0d3580 100%); }
+  .bg-dark::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 70% 60% at 80% 30%, rgba(0,184,148,0.12) 0%, transparent 60%),
+                radial-gradient(ellipse 40% 40% at 10% 80%, rgba(11,61,145,0.4) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .bg-accent { background: linear-gradient(135deg, #003d26 0%, #005537 50%, #007a52 100%); }
+  .bg-accent::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 50% at 20% 20%, rgba(0,184,148,0.25) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .bg-warning { background: linear-gradient(135deg, #1a0a00 0%, #2d1500 60%, #3d1f00 100%); }
+  .bg-royal { background: linear-gradient(135deg, #1a0533 0%, #2d0a5e 55%, #3d1180 100%); }
+  .bg-royal::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 50% at 75% 25%, rgba(240,192,64,0.10) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .slide::after {
+    content: '';
+    position: absolute; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    opacity: 0.5;
+  }
+
+  .display { font-family: 'Sora', sans-serif; font-weight: 800; line-height: 1.08; letter-spacing: -0.03em; }
+  .heading { font-family: 'Sora', sans-serif; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
+  .label-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+    padding: 5px 14px;
+    border: 1px solid rgba(0,184,148,0.35);
+    border-radius: 100px;
+    color: var(--teal);
+    margin-bottom: 20px;
+  }
+  .text-muted { color: var(--text-muted); }
+  .text-teal { color: var(--teal); }
+  .text-gold { color: var(--gold); }
+  .text-red { color: var(--red-soft); }
+
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 24px 28px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: transform 0.2s, box-shadow 0.2s;
+    position: relative;
+    z-index: 1;
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 8px 40px rgba(0,0,0,0.25); }
+  .card-teal { background: linear-gradient(135deg, rgba(0,184,148,0.15), rgba(0,184,148,0.05)); border: 1px solid rgba(0,184,148,0.3); }
+  .card-gold { background: linear-gradient(135deg, rgba(240,192,64,0.14), rgba(240,192,64,0.04)); border: 1px solid rgba(240,192,64,0.3); }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: 100%; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; width: 100%; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; width: 100%; }
+
+  .kpi-number {
+    font-family: 'Sora', sans-serif;
+    font-size: 2.8rem; font-weight: 800; line-height: 1; margin-bottom: 8px;
+  }
+  .kpi-label { font-size: 13px; opacity: 0.75; font-weight: 500; }
+
+  .module-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 700;
+    padding: 4px 10px; border-radius: 6px; margin-bottom: 8px;
+  }
+  .badge-live { background: rgba(0,184,148,0.2); color: var(--teal); border: 1px solid rgba(0,184,148,0.4); }
+  .badge-plan { background: rgba(240,192,64,0.15); color: var(--gold); border: 1px solid rgba(240,192,64,0.3); }
+
+  #progress-bar {
+    position: fixed; bottom: 0; left: 0; height: 3px;
+    background: linear-gradient(90deg, var(--teal), var(--teal-light));
+    transition: width 0.45s cubic-bezier(.4,0,.2,1);
+    z-index: 100;
+    box-shadow: 0 0 12px var(--teal);
+  }
+  #slide-counter {
+    position: fixed; bottom: 18px; right: 28px;
+    font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.4);
+    z-index: 100; letter-spacing: 0.08em;
+  }
+  .nav-btn {
+    position: fixed; bottom: 22px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: rgba(255,255,255,0.6);
+    width: 40px; height: 40px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 16px;
+    transition: all 0.2s;
+    z-index: 100;
+  }
+  .nav-btn:hover { background: rgba(0,184,148,0.2); color: var(--teal); border-color: var(--teal); }
+  #btn-prev { left: 50%; transform: translateX(-60px); }
+  #btn-next { left: 50%; transform: translateX(20px); }
+
+  .slide-label {
+    position: absolute; top: 28px; left: 40px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+    color: rgba(255,255,255,0.3);
+  }
+  .brand-tag {
+    position: absolute; top: 28px; right: 40px;
+    font-family: 'Sora', sans-serif;
+    font-size: 13px; font-weight: 700; color: var(--teal); letter-spacing: 0.05em;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .brand-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--teal); }
+
+  .highlight-box {
+    background: linear-gradient(135deg, rgba(0,184,148,0.12), rgba(0,184,148,0.04));
+    border-left: 3px solid var(--teal);
+    border-radius: 0 12px 12px 0;
+    padding: 16px 20px;
+    position: relative; z-index: 1;
+  }
+
+  .pulse-ring {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 80px; height: 80px; border-radius: 50%;
+    background: rgba(255,107,107,0.15);
+    border: 2px solid rgba(255,107,107,0.5);
+    font-size: 2rem; position: relative;
+  }
+  .pulse-ring::before {
+    content: '';
+    position: absolute; inset: -8px; border-radius: 50%;
+    border: 2px solid rgba(255,107,107,0.3);
+    animation: pulse 2s ease-out infinite;
+  }
+  @keyframes pulse {
+    0% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(1.5); opacity: 0; }
+  }
+
+  .checklist { display: flex; flex-direction: column; gap: 10px; }
+  .check-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 10px 14px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.06);
+    font-size: 14px;
+    position: relative; z-index: 1;
+  }
+  .check-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+  .slide.active .anim-up { animation: fadeUp 0.6s cubic-bezier(.4,0,.2,1) forwards; opacity: 0; }
+  .slide.active .anim-up:nth-child(1) { animation-delay: 0.05s; }
+  .slide.active .anim-up:nth-child(2) { animation-delay: 0.15s; }
+  .slide.active .anim-up:nth-child(3) { animation-delay: 0.25s; }
+  .slide.active .anim-up:nth-child(4) { animation-delay: 0.35s; }
+  .slide.active .anim-up:nth-child(5) { animation-delay: 0.45s; }
+  .slide.active .anim-up:nth-child(6) { animation-delay: 0.55s; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .deco-line {
+    position: absolute;
+    background: linear-gradient(90deg, transparent, rgba(0,184,148,0.15), transparent);
+    height: 1px; width: 60%;
+    pointer-events: none;
+  }
+
+  .mod-tile {
+    padding: 16px 18px;
+    border-radius: 14px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    position: relative; z-index: 1;
+  }
+  .mod-tile .mt-icon { font-size: 1.6rem; margin-bottom: 6px; line-height: 1; }
+  .mod-tile .mt-name { font-family: 'Sora', sans-serif; font-weight: 700; font-size: 0.95rem; margin-bottom: 3px; }
+  .mod-tile .mt-desc { font-size: 12px; opacity: 0.65; line-height: 1.45; }
+
+  @media (max-width: 768px) {
+    .slide { padding: 50px 24px 80px; }
+    .display { font-size: clamp(1.6rem, 5vw, 2.8rem) !important; }
+    .heading { font-size: clamp(1.3rem, 4vw, 2rem) !important; }
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr 1fr; }
+    .brand-tag { font-size: 11px; right: 20px; }
+    .slide-label { left: 24px; }
+  }
+  @media (max-width: 480px) {
+    .slide { padding: 44px 16px 80px; }
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .kpi-number { font-size: 2rem; }
+  }
+</style>
+</head>
+<body>
+
+<div id="deck">
+
+  <!-- ═══════════ SLIDE 1 — TITUL ═══════════ -->
+  <div class="slide bg-dark active" id="s1">
+    <div class="slide-label">Taqdimot</div>
+    <div class="brand-tag"><div class="brand-dot"></div>ZIYOKOR</div>
+    <div class="deco-line" style="top:40%;left:20%;"></div>
+
+    <div style="text-align:center;max-width:820px;position:relative;z-index:1;">
+      <div class="anim-up" style="margin-bottom:24px;">
+        <div class="label-chip">🚀 Strategik taqdimot — 2026</div>
+      </div>
+      <h1 class="display anim-up" style="font-size:clamp(2.2rem,5.5vw,4rem);margin-bottom:20px;">
+        ZIYOKOR raqamli<br><span class="text-teal">ekotizimi</span>
+      </h1>
+      <p class="anim-up" style="font-size:1.15rem;opacity:0.65;margin-bottom:40px;font-weight:300;">
+        Qabuldan moliyagacha — markazning har bir jarayoni bitta tizimda
+      </p>
+      <div class="anim-up" style="display:flex;align-items:center;justify-content:center;gap:16px;">
+        <div style="width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,var(--navy-mid),var(--navy));border:2px solid var(--teal);display:flex;align-items:center;justify-content:center;font-size:1.4rem;">👨‍🏫</div>
+        <div style="text-align:left;">
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:1.05rem;">Ubaydullo Rashidov</div>
+          <div style="font-size:12px;opacity:0.55;">AI tizimlar arxitektori · O'qituvchi</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="position:absolute;right:-80px;bottom:-80px;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,rgba(0,184,148,0.08) 0%,transparent 70%);pointer-events:none;"></div>
+    <div style="position:absolute;left:-60px;top:20%;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(11,61,145,0.3) 0%,transparent 70%);pointer-events:none;"></div>
+  </div>
+
+  <!-- ═══════════ SLIDE 2 — YANGI DAVR ═══════════ -->
+  <div class="slide bg-warning" id="s2">
+    <div class="slide-label">Nega hozir</div>
+    <div class="brand-tag"><div class="brand-dot"></div>ZIYOKOR</div>
+
+    <div style="width:100%;max-width:940px;position:relative;z-index:1;">
+      <div class="anim-up" style="text-align:center;margin-bottom:36px;">
+        <div class="label-chip" style="border-color:rgba(240,192,64,0.35);color:var(--gold);">⏰ Yangi davr</div>
+        <h2 class="heading" style="font-size:clamp(1.6rem,3.5vw,2.8rem);">Zamonaviy o'qitish — endi <span class="text-gold">tanlov emas, majburiyat</span></h2>
+      </div>
+
+      <div class="grid-2 anim-up" style="gap:20px;">
+        <div class="card" style="background:rgba(240,192,64,0.08);border-color:rgba(240,192,64,0.2);">
+          <div style="font-size:2.2rem;margin-bottom:10px;">👨‍👩‍👧</div>
+          <div style="font-family:'Sora',sans-serif;font-size:1.3rem;font-weight:800;color:var(--gold);margin-bottom:6px;">Ota-onalar kutmoqda</div>
+          <div style="font-size:14px;opacity:0.75;line-height:1.6;">Bolasining natijasini telefonida, bugunoq ko'rishni istaydi. Qog'oz jurnal davri tugadi.</div>
+        </div>
+        <div class="card" style="background:rgba(255,107,107,0.08);border-color:rgba(255,107,107,0.2);">
+          <div style="font-size:2.2rem;margin-bottom:10px;">🏁</div>
+          <div style="font-family:'Sora',sans-serif;font-size:1.3rem;font-weight:800;color:var(--red-soft);margin-bottom:6px;">Raqobat kuchaymoqda</div>
+          <div style="font-size:14px;opacity:0.75;line-height:1.6;">Boshqa markazlar ham raqamlashishni boshladi. Kim kechiksa — o'quvchisini o'shalarga beradi.</div>
+        </div>
+        <div class="card" style="background:rgba(255,255,255,0.04);border-color:rgba(255,255,255,0.08);">
+          <div style="font-size:2.2rem;margin-bottom:10px;">🤖</div>
+          <div style="font-family:'Sora',sans-serif;font-size:1.3rem;font-weight:800;margin-bottom:6px;">AI davri boshlandi</div>
+          <div style="font-size:14px;opacity:0.75;line-height:1.6;">Sun'iy intellekt test tuzadi, tahlil qiladi, hisobot yozadi. Qo'lda ishlaydigan tizim raqobatga dosh berolmaydi.</div>
+        </div>
+        <div class="card" style="background:rgba(255,255,255,0.04);border-color:rgba(255,255,255,0.08);">
+          <div style="font-size:2.2rem;margin-bottom:10px;">🧩</div>
+          <div style="font-family:'Sora',sans-serif;font-size:1.3rem;font-weight:800;margin-bottom:6px;">Sifat — tizimda</div>
+          <div style="font-size:14px;opacity:0.75;line-height:1.6;">Shaxsga bog'liq markaz mo'rt: o'qituvchi ketsa, sifat ham ketadi. Tizimga qurilgan markaz — barqaror.</div>
+        </div>
+      </div>
+
+      <div class="anim-up highlight-box" style="margin-top:20px;background:rgba(240,192,64,0.08);border-left-color:var(--gold);">
+        <div style="font-size:14px;font-weight:600;color:var(--gold);">Kim birinchi bo'lib to'liq tizim qursa — bozorni o'sha oladi. Bizda bu tizim allaqachon ishlayapti.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SLIDE 3 — NATIJA: 16 O'QUVCHI ═══════════ -->
+  <div class="slide bg-accent" id="s3">
+    <div class="slide-label">Isbot</div>
+    <div class="brand-tag" style="color:var(--white);"><div class="brand-dot" style="background:var(--white);"></div>ZIYOKOR</div>
+
+    <div style="width:100%;max-width:900px;position:relative;z-index:1;text-align:center;">
+      <div class="anim-up">
+        <div class="label-chip" style="border-color:rgba(255,255,255,0.35);color:var(--white);">🏆 Haqiqiy natija</div>
+      </div>
+      <div class="anim-up" style="margin-bottom:12px;">
+        <div class="display" style="font-size:clamp(4rem,12vw,8rem);color:var(--white);text-shadow:0 0 60px rgba(0,212,170,0.5);">16</div>
+      </div>
+      <h2 class="heading anim-up" style="font-size:clamp(1.5rem,3.2vw,2.4rem);margin-bottom:28px;">
+        o'quvchimiz <span class="text-gold">Namangandagi maktabga</span> qabul qilindi
+      </h2>
+      <p class="anim-up" style="font-size:1.05rem;opacity:0.85;max-width:680px;margin:0 auto 32px;line-height:1.7;">
+        Bu tasodif emas — <b>umumiy tizimli ishimizning</b> natijasi: AI tuzgan testlar,
+        ilmiy Rasch tahlili, kunlik mashq va reyting, sinov imtihonlarining chuqur tahlili.
+        Tizim ishlasa — natija keladi.
+      </p>
+      <div class="grid-3 anim-up" style="max-width:760px;margin:0 auto;">
+        <div class="card" style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);text-align:center;">
+          <div class="kpi-number" style="font-size:2rem;color:var(--white);">752</div>
+          <div class="kpi-label" style="color:rgba(255,255,255,0.8);">savollik qabul banki</div>
+        </div>
+        <div class="card" style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);text-align:center;">
+          <div class="kpi-number" style="font-size:2rem;color:var(--white);">~300</div>
+          <div class="kpi-label" style="color:rgba(255,255,255,0.8);">o'quvchi sinov tahlilidan o'tdi</div>
+        </div>
+        <div class="card" style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);text-align:center;">
+          <div class="kpi-number" style="font-size:2rem;color:var(--white);">Har kuni</div>
+          <div class="kpi-label" style="color:rgba(255,255,255,0.8);">avtomatik mashq va reyting</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SLIDE 4 — EKOTIZIM XARITASI ═══════════ -->
+  <div class="slide bg-dark" id="s4">
+    <div class="slide-label">Umumiy ko'rinish</div>
+    <div class="brand-tag"><div class="brand-dot"></div>ZIYOKOR</div>
+
+    <div style="width:100%;max-width:1050px;position:relative;z-index:1;">
+      <div class="anim-up" style="text-align:center;margin-bottom:28px;">
+        <div class="label-chip">🗺️ Ekotizim xaritasi</div>
+        <h2 class="heading" style="font-size:clamp(1.5rem,3vw,2.4rem);">Bitta arxitektura — <span class="text-teal">12 ta modul</span></h2>
+      </div>
+
+      <div class="grid-4 anim-up" style="gap:14px;">
+        <div class="mod-tile">
+          <div class="module-badge badge-live">● ISHLAYAPTI</div>
+          <div class="mt-icon">🎓</div>
+          <div class="mt-name">Qabul testi</div>
+          <div class="mt-desc">Kiosk + web + APK, AI tahlil</div>
+        </div>
+        <div class="mod-tile">
+          <div class="module-badge badge-live">● ISHLAYAPTI</div>
+          <div class="mt-icon">📊</div>
+          <div class="mt-name">KPI paneli</div>
+          <div class="mt-desc">5 filial jonli ko'rsatkichlari</div>
+        </div>
+        <div class="mod-tile">
+          <div class="module-badge badge-live">● ISHLAYAPTI</div>
+          <div class="mt-icon">📝</div>
+          <div class="mt-name">Tez baholash</div>
+          <div class="mt-desc">Javob varag'i skaneri (OMR)</div>
+        </div>
+        <div class="mod-tile">
+          <div class="module-badge badge-live">● ISHLAYAPTI</div>
+          <div class="mt-icon">🤖</div>
+          <div class="mt-name">AI test tizimi</div>
+          <div class="mt-desc">Rasch modeli, shaxsiy tahlil</div>
+        </div>
+        <div class="mod-tile">
+          <div class="module-badge badge-live">● ISHLAYAPTI</div>
+          <div class="mt-icon">📚</div>
+          <div class="mt-name">Dars materiallari</div>
+          <div class="mt-desc">AI avto tayyorlaydi (DOCX)</div>
+        </div>
+        <div class="mod-tile">
+          <div class="module-badge badge-live">● ISHLAYAPTI</div>
+          <div class="mt-icon">📋</div>
+          <div class="mt-name">Davomat</div>
+          <div class="mt-desc">Kunlik avto-hisobot</div>
+        </div>
+        <div class="mod-tile">
+          <div class="module-badge badge-live">● ISHLAYAPTI</div>
+          <div class="mt-icon">🏅</div>
+          <div class="mt-name">Reyting kanali</div>
+          <div class="mt-desc">Kunlik TOP, motivatsiya</div>
+        </div>
+        <div class="mod-tile">
+          <div class="module-badge badge-live">● ISHLAYAPTI</div>
+          <div class="mt-icon">💰</div>
+          <div class="mt-name">Maosh hisobi</div>
+          <div class="mt-desc">O'qituvchi maoshi avto</div>
+        </div>
+        <div class="mod-tile">
+          <div class="module-badge badge-live">● ISHLAYAPTI</div>
+          <div class="mt-icon">🎮</div>
+          <div class="mt-name">O'quv o'yinlari</div>
+          <div class="mt-desc">3D matematik o'yin (2-4 sinf)</div>
+        </div>
+        <div class="mod-tile">
+          <div class="module-badge badge-live">● ISHLAYAPTI</div>
+          <div class="mt-icon">🎬</div>
+          <div class="mt-name">Video-studiya</div>
+          <div class="mt-desc">Reklama roliklari avto</div>
+        </div>
+        <div class="mod-tile" style="border-color:rgba(240,192,64,0.35);">
+          <div class="module-badge badge-plan">◐ QURILMOQDA</div>
+          <div class="mt-icon">🏫</div>
+          <div class="mt-name">Maktab dasturi</div>
+          <div class="mt-desc">550 o'quvchi boshqaruvi</div>
+        </div>
+        <div class="mod-tile" style="border-color:rgba(240,192,64,0.35);">
+          <div class="module-badge badge-plan">◐ REJADA</div>
+          <div class="mt-icon">🚨</div>
+          <div class="mt-name">Erta ogohlantirish</div>
+          <div class="mt-desc">Ketish xavfini oldindan ko'rish</div>
+        </div>
+      </div>
+
+      <div class="anim-up highlight-box" style="margin-top:18px;">
+        <div style="font-size:13px;font-weight:600;">10 ta modul <span class="text-teal">bugun ishlab turibdi</span> — bu reja emas, ishlayotgan haqiqat.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SLIDE 5 — MAKTAB BOSHQARUV DASTURI ═══════════ -->
+  <div class="slide bg-royal" id="s5">
+    <div class="slide-label">Asosiy loyiha · 1/2</div>
+    <div class="brand-tag"><div class="brand-dot"></div>ZIYOKOR</div>
+
+    <div style="width:100%;max-width:960px;position:relative;z-index:1;">
+      <div class="anim-up" style="text-align:center;margin-bottom:30px;">
+        <div class="label-chip" style="border-color:rgba(240,192,64,0.4);color:var(--gold);">🏫 Maktab boshqaruv dasturi</div>
+        <h2 class="heading" style="font-size:clamp(1.6rem,3.4vw,2.6rem);">Butun maktab — <span class="text-gold">bitta dasturda</span></h2>
+        <p style="opacity:0.7;margin-top:10px;font-size:1rem;">550 o'quvchilik maktab uchun maxsus qurilayotgan boshqaruv tizimi</p>
+      </div>
+
+      <div class="grid-2" style="gap:18px;">
+        <div class="card anim-up">
+          <div style="font-size:1.8rem;margin-bottom:8px;">🧭</div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:1.05rem;margin-bottom:6px;">Yo'nalish + bosqich tizimi</div>
+          <div style="font-size:13.5px;opacity:0.7;line-height:1.6;">5-sinfdan boshlab har o'quvchi <b>bilimiga qarab</b> (yoshiga emas) yo'nalish va bosqichga joylashadi. Kuchli bola tez o'sadi, orqada qolgan qo'llab-quvvatlanadi.</div>
+        </div>
+        <div class="card anim-up">
+          <div style="font-size:1.8rem;margin-bottom:8px;">🗓️</div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:1.05rem;margin-bottom:6px;">Jadval va qo'ng'iroqlar</div>
+          <div style="font-size:13.5px;opacity:0.7;line-height:1.6;">Kuniga 5 para, qo'ng'iroq jadvali, sinf-xona taqsimoti — hammasi dasturda. O'zgartirish bir tugma bilan barcha jadvallarga tarqaladi.</div>
+        </div>
+        <div class="card anim-up">
+          <div style="font-size:1.8rem;margin-bottom:8px;">📖</div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:1.05rem;margin-bottom:6px;">Jurnal, davomat, baho</div>
+          <div style="font-size:13.5px;opacity:0.7;line-height:1.6;">Elektron jurnal: davomat, baho, uyga vazifa — o'qituvchi telefondan kiritadi, rahbar va ota-ona jonli ko'radi.</div>
+        </div>
+        <div class="card anim-up card-gold">
+          <div style="font-size:1.8rem;margin-bottom:8px;">📈</div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:1.05rem;margin-bottom:6px;color:var(--gold);">Rahbar paneli</div>
+          <div style="font-size:13.5px;opacity:0.75;line-height:1.6;">Necha o'quvchi, qaysi sinfda nima bo'layapti, kim to'ladi, kim qarzdor — bitta ekranda, istalgan paytda.</div>
+        </div>
+      </div>
+
+      <div class="anim-up highlight-box" style="margin-top:18px;background:rgba(240,192,64,0.1);border-left-color:var(--gold);">
+        <div style="font-size:13.5px;font-weight:600;">Bu tayyor dastur sotib olish emas — <span class="text-gold">ZIYOKOR ehtiyojiga maxsus qurilgan tizim</span>. O'zgartirish, kengaytirish — hammasi qo'limizda.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SLIDE 6 — MAKTAB MOLIYA ═══════════ -->
+  <div class="slide bg-royal" id="s6">
+    <div class="slide-label">Asosiy loyiha · 2/2</div>
+    <div class="brand-tag"><div class="brand-dot"></div>ZIYOKOR</div>
+
+    <div style="width:100%;max-width:960px;position:relative;z-index:1;">
+      <div class="anim-up" style="text-align:center;margin-bottom:28px;">
+        <div class="label-chip" style="border-color:rgba(240,192,64,0.4);color:var(--gold);">💵 Moliya moduli</div>
+        <h2 class="heading" style="font-size:clamp(1.6rem,3.4vw,2.6rem);">Har bir so'm — <span class="text-gold">hisobda va himoyada</span></h2>
+        <p style="opacity:0.7;margin-top:10px;font-size:1rem;">Oyiga ~1,5 mlrd so'mlik aylanmani qo'lda boshqarish — xatarli. Tizim buni o'z zimmasiga oladi.</p>
+      </div>
+
+      <div class="checklist anim-up" style="max-width:820px;margin:0 auto;">
+        <div class="check-item">
+          <div class="check-icon">🧾</div>
+          <div><b>Muhrlangan hisob-fakturalar</b> — har bir to'lov hujjati yaratilgach «muhrlanadi»: hech kim keyin o'zgartira olmaydi. Tarix hech qachon buzilmaydi.</div>
+        </div>
+        <div class="check-item">
+          <div class="check-icon">🖥️</div>
+          <div><b>Server hisoblaydi, odam emas</b> — chegirma, qarzdorlik, qoldiq hisoblarini dastur bajaradi. Qo'lda hisob xatosi, «unutib qo'yish» — yo'q.</div>
+        </div>
+        <div class="check-item">
+          <div class="check-icon">🔁</div>
+          <div><b>Ikki marta yozilmaydi</b> — texnik uzilishda ham bitta to'lov ikki marta o'tib ketmaydi (idempotent tizim).</div>
+        </div>
+        <div class="check-item">
+          <div class="check-icon">📊</div>
+          <div><b>Qarzdorlik avto-hisoboti</b> — kim to'lagan, kim kechikkan, umumiy tushum — rahbarga har kuni tayyor raqam.</div>
+        </div>
+        <div class="check-item">
+          <div class="check-icon">🔐</div>
+          <div><b>Ishonch va nazorat</b> — pul harakati odamning halolligiga emas, tizimning qat'iyligiga tayanadi.</div>
+        </div>
+      </div>
+
+      <div class="anim-up highlight-box" style="margin-top:18px;background:rgba(240,192,64,0.1);border-left-color:var(--gold);">
+        <div style="font-size:13.5px;font-weight:600;">Moliya moduli sinov muhitida chin funksiya testlaridan o'tkazilmoqda — <span class="text-gold">xato bilan ishga tushmaydi</span>.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SLIDE 7 — MAOSH AVTO-HISOBI ═══════════ -->
+  <div class="slide bg-dark" id="s7">
+    <div class="slide-label">Modul · Maosh</div>
+    <div class="brand-tag"><div class="brand-dot"></div>ZIYOKOR</div>
+
+    <div style="width:100%;max-width:940px;position:relative;z-index:1;">
+      <div class="anim-up" style="text-align:center;margin-bottom:30px;">
+        <div class="label-chip">💰 Maosh va moliya hisobi</div>
+        <h2 class="heading" style="font-size:clamp(1.6rem,3.4vw,2.6rem);">O'qituvchi maoshi — <span class="text-teal">avtomatik va shaffof</span></h2>
+      </div>
+
+      <div class="grid-3 anim-up" style="gap:18px;">
+        <div class="card card-teal">
+          <div style="font-size:1.8rem;margin-bottom:8px;">🧮</div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:1rem;margin-bottom:6px;">Formula bo'yicha avto-hisob</div>
+          <div style="font-size:13px;opacity:0.7;line-height:1.6;">Har o'qituvchining darsi, o'quvchi soni, stavkasi asosida maosh dastur tomonidan hisoblanadi. Qo'lda jadval, bahs-munozara — yo'q.</div>
+        </div>
+        <div class="card">
+          <div style="font-size:1.8rem;margin-bottom:8px;">📄</div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:1rem;margin-bottom:6px;">To'lanmagan maosh hisoboti</div>
+          <div style="font-size:13px;opacity:0.7;line-height:1.6;">Qaysi o'qituvchiga qancha to'lanishi kerak, nima to'landi, nima qoldi — rahbarga aniq ro'yxat.</div>
+        </div>
+        <div class="card">
+          <div style="font-size:1.8rem;margin-bottom:8px;">🤝</div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:1rem;margin-bottom:6px;">Ishonch = barqaror jamoa</div>
+          <div style="font-size:13px;opacity:0.7;line-height:1.6;">Maoshi shaffof hisoblangan o'qituvchi tizimga ishonadi — yaxshi kadr ketmaydi, sifat saqlanadi.</div>
+        </div>
+      </div>
+
+      <div class="anim-up highlight-box" style="margin-top:20px;">
+        <div style="font-size:13.5px;font-weight:600;">Maosh formulasi haqiqiy ma'lumotlarda sinovdan o'tgan — <span class="text-teal">mavjud hisob-kitob bilan mos kelishi tasdiqlangan</span>.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SLIDE 8 — QABUL TESTI ═══════════ -->
+  <div class="slide bg-dark" id="s8">
+    <div class="slide-label">Modul · Qabul</div>
+    <div class="brand-tag"><div class="brand-dot"></div>ZIYOKOR</div>
+
+    <div style="width:100%;max-width:940px;position:relative;z-index:1;">
+      <div class="anim-up" style="text-align:center;margin-bottom:28px;">
+        <div class="label-chip">🎓 Qabul imtihon tizimi</div>
+        <h2 class="heading" style="font-size:clamp(1.6rem,3.4vw,2.6rem);">Abituriyent keldi — <span class="text-teal">natija va tahlil shu zahoti</span></h2>
+      </div>
+
+      <div class="grid-2" style="gap:18px;">
+        <div class="card anim-up card-teal">
+          <div style="font-size:1.8rem;margin-bottom:8px;">🖥️</div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:1.05rem;margin-bottom:6px;">Kiosk + planshet + web</div>
+          <div style="font-size:13.5px;opacity:0.7;line-height:1.6;">Filialda planshetda, uyda telefonda — bir xil imtihon. Dastur yangi versiyani o'zi yuklab oladi, texnik xizmat shart emas.</div>
+        </div>
+        <div class="card anim-up">
+          <div style="font-size:1.8rem;margin-bottom:8px;">🗂️</div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:1.05rem;margin-bottom:6px;">752 savollik bank</div>
+          <div style="font-size:13.5px;opacity:0.7;line-height:1.6;">Barcha yo'nalishlar: Prezident maktabi, Ibn Sino, Matematika-Fizika, Madrasa... Har imtihon 30 savol, fan nisbati saqlanadi.</div>
+        </div>
+        <div class="card anim-up">
+          <div style="font-size:1.8rem;margin-bottom:8px;">🧠</div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:1.05rem;margin-bottom:6px;">AI shaxsiy tahlil</div>
+          <div style="font-size:13.5px;opacity:0.7;line-height:1.6;">Har abituriyentga sun'iy intellekt xulosasi: kuchli tomonlari, bo'sh joylari, qaysi guruhga mosligi.</div>
+        </div>
+        <div class="card anim-up">
+          <div style="font-size:1.8rem;margin-bottom:8px;">👔</div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:1.05rem;margin-bottom:6px;">Menejer paneli</div>
+          <div style="font-size:13.5px;opacity:0.7;line-height:1.6;">Barcha topshirganlar ro'yxati, ballari, tahlillari — menejerda jonli. Qog'oz tekshirish davri tugadi.</div>
+        </div>
+      </div>
+
+      <div class="anim-up highlight-box" style="margin-top:18px;">
+        <div style="font-size:13.5px;font-weight:600;">Qabul mavsumida <span class="text-teal">allaqachon ishlatilmoqda</span> — bu demo emas, jonli tizim.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SLIDE 9 — KPI DASHBOARD ═══════════ -->
+  <div class="slide bg-dark" id="s9">
+    <div class="slide-label">Modul · KPI</div>
+    <div class="brand-tag"><div class="brand-dot"></div>ZIYOKOR</div>
+
+    <div style="width:100%;max-width:940px;position:relative;z-index:1;">
+      <div class="anim-up" style="text-align:center;margin-bottom:28px;">
+        <div class="label-chip">📊 Rahbar KPI paneli</div>
+        <h2 class="heading" style="font-size:clamp(1.6rem,3.4vw,2.6rem);">5 filial — <span class="text-teal">bitta jonli ekranda</span></h2>
+      </div>
+
+      <div class="grid-3 anim-up" style="gap:18px;margin-bottom:20px;">
+        <div class="card" style="text-align:center;">
+          <div class="kpi-number text-teal" style="font-size:2.2rem;">5×6</div>
+          <div class="kpi-label">filial × yo'nalish kesimida ko'rsatkich</div>
+        </div>
+        <div class="card" style="text-align:center;">
+          <div class="kpi-number text-teal" style="font-size:2.2rem;">Har kuni</div>
+          <div class="kpi-label">hodimlar Telegram-botga kiritadi</div>
+        </div>
+        <div class="card" style="text-align:center;">
+          <div class="kpi-number text-teal" style="font-size:2.2rem;">Jonli</div>
+          <div class="kpi-label">rahbar paneli — istalgan paytda</div>
+        </div>
+      </div>
+
+      <div class="checklist anim-up" style="max-width:820px;margin:0 auto;">
+        <div class="check-item"><div class="check-icon">📱</div><div>Hodim uchun oddiy: botga kirdi, raqamlarni yozdi — 1 daqiqa.</div></div>
+        <div class="check-item"><div class="check-icon">📈</div><div>Rahbar uchun kuchli: o'quvchi soni, qabul, ketganlar — filiallar taqqoslash, trend grafiklari.</div></div>
+        <div class="check-item"><div class="check-icon">🚦</div><div>Qaysi filial o'syapti, qaysi yo'nalish cho'kyapti — his-tuyg'u emas, raqam bilan ko'rinadi.</div></div>
+      </div>
+
+      <div class="anim-up highlight-box" style="margin-top:18px;">
+        <div style="font-size:13.5px;font-weight:600;"><span class="text-teal">Shu hafta ishga tushdi</span> — hoziroq telefonda ko'rsatib beraman.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SLIDE 10 — BAHOLASH ═══════════ -->
+  <div class="slide bg-dark" id="s10">
+    <div class="slide-label">Modul · Baholash</div>
+    <div class="brand-tag"><div class="brand-dot"></div>ZIYOKOR</div>
+
+    <div style="width:100%;max-width:940px;position:relative;z-index:1;">
+      <div class="anim-up" style="text-align:center;margin-bottom:28px;">
+        <div class="label-chip">📝 Baholash va tahlil</div>
+        <h2 class="heading" style="font-size:clamp(1.6rem,3.4vw,2.6rem);">Imtihondan — <span class="text-teal">chuqur tahlilgacha</span></h2>
+      </div>
+
+      <div class="grid-3 anim-up" style="gap:18px;">
+        <div class="card card-teal">
+          <div style="font-size:1.8rem;margin-bottom:8px;">📷</div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:1rem;margin-bottom:6px;">Tez baholash (skaner)</div>
+          <div style="font-size:13px;opacity:0.7;line-height:1.6;">Javob varag'ini telefon kamerasi bilan skan — soniyalarda baho. 30 o'quvchilik sinf 5 daqiqada tekshiriladi.</div>
+        </div>
+        <div class="card">
+          <div style="font-size:1.8rem;margin-bottom:8px;">🔬</div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:1rem;margin-bottom:6px;">Ilmiy Rasch modeli</div>
+          <div style="font-size:13px;opacity:0.7;line-height:1.6;">Xalqaro baholash standarti: savol qiyinligi va o'quvchi qobiliyati alohida o'lchanadi — adolatli reyting.</div>
+        </div>
+        <div class="card">
+          <div style="font-size:1.8rem;margin-bottom:8px;">🧠</div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:1rem;margin-bottom:6px;">AI shaxsiy xulosa</div>
+          <div style="font-size:13px;opacity:0.7;line-height:1.6;">Har o'quvchiga: zaif mavzulari, o'sish dinamikasi, keyingi qadam tavsiyasi — ota-onaga tushunarli tilda.</div>
+        </div>
+      </div>
+
+      <div class="anim-up highlight-box" style="margin-top:20px;">
+        <div style="font-size:13.5px;font-weight:600;">Sinov (mock) imtihonlarida <span class="text-teal">~300 o'quvchi</span> shu tizim orqali tahlil qilindi — Namangan natijasining poydevori shu.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SLIDE 11 — KUNDALIK AVTOMATIKA ═══════════ -->
+  <div class="slide bg-dark" id="s11">
+    <div class="slide-label">Modul · Kundalik ish</div>
+    <div class="brand-tag"><div class="brand-dot"></div>ZIYOKOR</div>
+
+    <div style="width:100%;max-width:940px;position:relative;z-index:1;">
+      <div class="anim-up" style="text-align:center;margin-bottom:28px;">
+        <div class="label-chip">⚙️ Kundalik avtomatika</div>
+        <h2 class="heading" style="font-size:clamp(1.6rem,3.4vw,2.6rem);">O'qituvchi vaqti — <span class="text-teal">faqat o'qitishga</span></h2>
+      </div>
+
+      <div class="grid-2" style="gap:18px;">
+        <div class="card anim-up">
+          <div style="font-size:1.8rem;margin-bottom:8px;">📚</div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:1.05rem;margin-bottom:6px;">Dars materiallari — AI tayyorlaydi</div>
+          <div style="font-size:13.5px;opacity:0.7;line-height:1.6;">Darslik sahifasi asosida test, sinf ishi, uyga vazifa — o'qituvchi va o'quvchi varianti (DOCX), formulalar bilan, avtomatik.</div>
+        </div>
+        <div class="card anim-up">
+          <div style="font-size:1.8rem;margin-bottom:8px;">📋</div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:1.05rem;margin-bottom:6px;">Davomat — har kuni 09:20 da</div>
+          <div style="font-size:13.5px;opacity:0.7;line-height:1.6;">Jadvaldan Excel-hisobot avto shakllanadi va mas'ulga Telegram orqali yetkaziladi. Hech kim eslatmaydi — tizim o'zi qiladi.</div>
+        </div>
+        <div class="card anim-up">
+          <div style="font-size:1.8rem;margin-bottom:8px;">🏅</div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:1.05rem;margin-bottom:6px;">Kunlik reyting kanali</div>
+          <div style="font-size:13.5px;opacity:0.7;line-height:1.6;">Har kuni 10 savol, kunlik TOP, faollik seriyasi, oylik g'oliblar — o'quvchida musobaqa ruhi, ota-onada faxr.</div>
+        </div>
+        <div class="card anim-up">
+          <div style="font-size:1.8rem;margin-bottom:8px;">👨‍👩‍👧</div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:1.05rem;margin-bottom:6px;">Ota-ona boti</div>
+          <div style="font-size:13.5px;opacity:0.7;line-height:1.6;">Bolaning davomati, bahosi, natijasi — ota-onaga bola ismi bilan, hurmat bilan, o'z vaqtida.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SLIDE 12 — QO'SHIMCHA KUCHLAR ═══════════ -->
+  <div class="slide bg-dark" id="s12">
+    <div class="slide-label">Modul · Qo'shimcha</div>
+    <div class="brand-tag"><div class="brand-dot"></div>ZIYOKOR</div>
+
+    <div style="width:100%;max-width:940px;position:relative;z-index:1;">
+      <div class="anim-up" style="text-align:center;margin-bottom:28px;">
+        <div class="label-chip">✨ Marketing va tajriba</div>
+        <h2 class="heading" style="font-size:clamp(1.6rem,3.4vw,2.6rem);">Zamonaviy markaz — <span class="text-teal">har tomondan</span></h2>
+      </div>
+
+      <div class="grid-2" style="gap:18px;">
+        <div class="card anim-up">
+          <div style="font-size:1.8rem;margin-bottom:8px;">🎮</div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:1.05rem;margin-bottom:6px;">O'quv o'yinlari (3D)</div>
+          <div style="font-size:13.5px;opacity:0.7;line-height:1.6;">2-4 sinf uchun matematik sarguzasht o'yini — bola o'ynab o'rganadi. «Ziyokorda o'qish qiziqarli» degan obro' shu yerdan boshlanadi.</div>
+        </div>
+        <div class="card anim-up">
+          <div style="font-size:1.8rem;margin-bottom:8px;">🎬</div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:1.05rem;margin-bottom:6px;">Video-studiya</div>
+          <div style="font-size:13.5px;opacity:0.7;line-height:1.6;">Reklama roliklari (ovoz, musiqa, montaj) tizim ichida avto tayyorlanadi — har yangi xizmatga tayyor video.</div>
+        </div>
+        <div class="card anim-up">
+          <div style="font-size:1.8rem;margin-bottom:8px;">💬</div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:1.05rem;margin-bottom:6px;">Suhbat tizimi</div>
+          <div style="font-size:13.5px;opacity:0.7;line-height:1.6;">Telegram Mini App orqali ichki real-time muloqot — xodimlar bilan tezkor aloqa kanali.</div>
+        </div>
+        <div class="card anim-up">
+          <div style="font-size:1.8rem;margin-bottom:8px;">🏢</div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:1.05rem;margin-bottom:6px;">CRM (Bitrix24)</div>
+          <div style="font-size:13.5px;opacity:0.7;line-height:1.6;">Mijozlar bazasi professional CRM'da, ustida esa o'zimizning sodda interfeys — xodim uchun oson, ma'lumot esa tartibli.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SLIDE 13 — EARLY WARNING ═══════════ -->
+  <div class="slide bg-warning" id="s13">
+    <div class="slide-label">Keyingi bosqich</div>
+    <div class="brand-tag"><div class="brand-dot"></div>ZIYOKOR</div>
+
+    <div style="width:100%;max-width:900px;position:relative;z-index:1;">
+      <div class="anim-up" style="text-align:center;margin-bottom:26px;">
+        <div class="pulse-ring" style="margin-bottom:16px;">🚨</div>
+        <h2 class="heading" style="font-size:clamp(1.6rem,3.4vw,2.6rem);">Ketish xavfini — <span class="text-red">bola ketmasidan oldin</span> ko'rish</h2>
+        <p style="opacity:0.7;margin-top:10px;font-size:1rem;">Barcha modullar ma'lumot yig'ayotgani uchun endi buni qurish mumkin</p>
+      </div>
+
+      <div class="grid-3 anim-up" style="gap:16px;">
+        <div class="card" style="background:rgba(255,107,107,0.07);border-color:rgba(255,107,107,0.2);">
+          <div style="font-size:1.6rem;margin-bottom:8px;">📉</div>
+          <div style="font-size:13.5px;line-height:1.6;"><b>Signal 1:</b> davomat pasaydi — avval doim kelardi, oxirgi 2 haftada 2+ marta kelmadi.</div>
+        </div>
+        <div class="card" style="background:rgba(255,107,107,0.07);border-color:rgba(255,107,107,0.2);">
+          <div style="font-size:1.6rem;margin-bottom:8px;">📵</div>
+          <div style="font-size:13.5px;line-height:1.6;"><b>Signal 2:</b> faollik so'ndi — kunlik testlarni yechmay qo'ydi, reyting kanalida ko'rinmayapti.</div>
+        </div>
+        <div class="card" style="background:rgba(255,107,107,0.07);border-color:rgba(255,107,107,0.2);">
+          <div style="font-size:1.6rem;margin-bottom:8px;">📊</div>
+          <div style="font-size:13.5px;line-height:1.6;"><b>Signal 3:</b> natija tushdi — imtihon ballari ketma-ket pasaymoqda, bola zerikayapti.</div>
+        </div>
+      </div>
+
+      <div class="anim-up highlight-box" style="margin-top:20px;background:rgba(255,107,107,0.08);border-left-color:var(--red-soft);">
+        <div style="font-size:14px;font-weight:600;">Tizim har kuni «xavf zonasidagi» o'quvchilar ro'yxatini beradi → menejer <b>bola ketmasidan oldin</b> ota-onaga qo'ng'iroq qiladi. Bitta saqlab qolingan o'quvchi — bir yillik to'lov degani.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SLIDE 14 — YAKUN ═══════════ -->
+  <div class="slide bg-accent" id="s14">
+    <div class="slide-label">Xulosa</div>
+    <div class="brand-tag" style="color:var(--white);"><div class="brand-dot" style="background:var(--white);"></div>ZIYOKOR</div>
+
+    <div style="width:100%;max-width:860px;position:relative;z-index:1;text-align:center;">
+      <div class="anim-up">
+        <div class="label-chip" style="border-color:rgba(255,255,255,0.35);color:var(--white);">✅ Xulosa</div>
+      </div>
+      <h2 class="heading anim-up" style="font-size:clamp(1.8rem,4vw,3rem);margin-bottom:24px;">
+        Tizim qurildi. Natija isbotlandi.<br><span class="text-gold">Endi miqyoslash vaqti.</span>
+      </h2>
+      <p class="anim-up" style="font-size:1.05rem;opacity:0.85;max-width:640px;margin:0 auto 32px;line-height:1.7;">
+        16 o'quvchining Namanganga kirishi — kichik jamoada tizimning kuchi.
+        Xuddi shu tizimni butun ZIYOKOR bo'ylab yoysak, natija barcha filialda takrorlanadi.
+      </p>
+
+      <div class="grid-3 anim-up" style="max-width:780px;margin:0 auto 28px;gap:16px;">
+        <div class="card" style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);">
+          <div style="font-family:'Sora',sans-serif;font-size:1.5rem;font-weight:800;margin-bottom:6px;">1</div>
+          <div style="font-size:13px;opacity:0.85;line-height:1.5;">Ishlayotgan modullarni barcha filiallarga yoyish</div>
+        </div>
+        <div class="card" style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);">
+          <div style="font-family:'Sora',sans-serif;font-size:1.5rem;font-weight:800;margin-bottom:6px;">2</div>
+          <div style="font-size:13px;opacity:0.85;line-height:1.5;">Maktab boshqaruv dasturini (moliya bilan) ishga tushirish</div>
+        </div>
+        <div class="card" style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);">
+          <div style="font-family:'Sora',sans-serif;font-size:1.5rem;font-weight:800;margin-bottom:6px;">3</div>
+          <div style="font-size:13px;opacity:0.85;line-height:1.5;">Erta ogohlantirish bilan o'quvchini ushlab qolish</div>
+        </div>
+      </div>
+
+      <div class="anim-up" style="font-size:1.1rem;font-weight:600;">
+        Zamonaviy o'qitishga hamma majbur.<br>
+        <span class="text-gold" style="font-family:'Sora',sans-serif;font-weight:800;">ZIYOKOR buni birinchi bo'lib qildi.</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div id="progress-bar"></div>
+<div id="slide-counter">1 / 14</div>
+<button class="nav-btn" id="btn-prev">‹</button>
+<button class="nav-btn" id="btn-next">›</button>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+
+  const bar = document.getElementById('progress-bar');
+  const counter = document.getElementById('slide-counter');
+
+  function show(idx) {
+    if (idx < 0 || idx >= total) return;
+    slides.forEach((s, i) => {
+      s.classList.remove('active', 'exit-left');
+      if (i < idx) s.classList.add('exit-left');
+      if (i === idx) s.classList.add('active');
+    });
+    current = idx;
+    bar.style.width = ((idx + 1) / total * 100) + '%';
+    counter.textContent = (idx + 1) + ' / ' + total;
+  }
+
+  document.getElementById('btn-next').onclick = () => show(current + 1);
+  document.getElementById('btn-prev').onclick = () => show(current - 1);
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') show(current + 1);
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') show(current - 1);
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(total - 1);
+  });
+
+  // touch swipe
+  let touchX = null;
+  document.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, {passive: true});
+  document.addEventListener('touchend', e => {
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (dx < -50) show(current + 1);
+    if (dx > 50) show(current - 1);
+    touchX = null;
+  }, {passive: true});
+
+  show(0);
+</script>
+
+</body>
+</html>
